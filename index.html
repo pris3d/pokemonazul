@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Game Boy NFC - Pris3D</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      touch-action: none;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      background-color: #000000;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    }
+
+    /* Pantalla de inicio con estética clásica de Game Boy y tu logo Pris3D */
+    #start-screen {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100dvh;
+      background-color: #c4c1b8;
+      color: #2b2936;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
+      padding: 20px;
+      text-align: center;
+      border: 8px solid #8c8980;
+    }
+
+    .gb-box {
+      background-color: #8b956d; /* Verde pantalla Game Boy */
+      border: 6px solid #595d6e;
+      border-radius: 12px 12px 32px 12px;
+      padding: 20px 24px;
+      margin-bottom: 24px;
+      box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.35), 0 8px 18px rgba(0, 0, 0, 0.25);
+      max-width: 340px;
+      width: 100%;
+    }
+
+    .gb-box h1 {
+      font-size: 24px;
+      color: #1f2611;
+      letter-spacing: 1.5px;
+      margin-bottom: 6px;
+      font-weight: 900;
+    }
+
+    .gb-box p {
+      font-size: 11px;
+      color: #2c3519;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+    }
+
+    #btn-start {
+      background-color: #ffffff;
+      border: 3px solid #d1d0d6;
+      border-radius: 18px;
+      padding: 18px 20px;
+      max-width: 340px;
+      width: 100%;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+      transition: transform 0.1s ease;
+    }
+
+    #btn-start:active {
+      transform: scale(0.96);
+    }
+
+    #btn-start img {
+      width: 100%;
+      max-width: 260px;
+      max-height: 160px;
+      height: auto;
+      object-fit: contain;
+      display: block;
+      margin-bottom: 14px;
+      border-radius: 10px;
+      pointer-events: none;
+    }
+
+    .tap-title {
+      font-size: 15px;
+      font-weight: 900;
+      color: #4a4854;
+      letter-spacing: 0.8px;
+      margin-bottom: 10px;
+    }
+
+    .tap-badge {
+      background-color: #8b1d41; /* Magenta clásico de Game Boy */
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      padding: 8px 20px;
+      border-radius: 50px;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Estructura dividida: pantalla arriba, carcasa Game Boy abajo */
+    #console-layout {
+      display: none;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      background-color: #000000;
+    }
+
+    #game-wrapper {
+      width: 100%;
+      height: 48%;
+      background-color: #000000;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    #game {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Carcasa gris cálido clásica de Game Boy */
+    #gb-controller {
+      width: 100%;
+      height: 52%;
+      background: linear-gradient(180deg, #cfccc3 0%, #b5b2a8 100%);
+      border-top: 4px solid #8c8980;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 18px 16px calc(env(safe-area-inset-bottom, 12px) + 18px);
+      z-index: 20;
+    }
+
+    .main-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      padding: 0 6px;
+      margin-top: auto;
+      margin-bottom: auto;
+    }
+
+    /* Palanca / Joystick estilo Neo Geo adaptada a tonos Game Boy */
+    #joystick-base {
+      width: 148px;
+      height: 148px;
+      background: radial-gradient(circle, rgba(60, 62, 68, 0.35) 0%, rgba(40, 42, 46, 0.55) 100%);
+      border: 3px solid rgba(50, 52, 56, 0.45);
+      border-radius: 50%;
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.35);
+    }
+
+    #joystick-stick {
+      width: 66px;
+      height: 66px;
+      background: radial-gradient(circle at 35% 35%, #b82525, #6e1111);
+      border: 2px solid #4a0a0a;
+      border-radius: 50%;
+      position: absolute;
+      box-shadow: 0 5px 10px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+      transition: transform 0.05s ease-out;
+    }
+
+    /* Botones A y B en diagonal clásicos de Game Boy */
+    .ab-container {
+      width: 152px;
+      height: 120px;
+      background: rgba(130, 126, 118, 0.35);
+      border-radius: 60px;
+      position: relative;
+      transform: rotate(-22deg);
+      box-shadow: inset 0 4px 8px rgba(0, 0, 0, 0.18);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 0 10px;
+    }
+
+    .btn-action {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #a82450, #751535);
+      border: 2px solid #4d0c22;
+      font-weight: 900;
+      font-size: 18px;
+      color: #f4f1ea;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      box-shadow: 0 5px 0 #420b1d;
+    }
+
+    .btn-action span {
+      transform: rotate(22deg); /* Endereza la letra */
+    }
+
+    .btn-action.active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #420b1d;
+      filter: brightness(0.88);
+    }
+
+    /* Botones SELECT y START abajo al centro */
+    .center-controls {
+      display: flex;
+      justify-content: center;
+      gap: 32px;
+      margin-bottom: 6px;
+    }
+
+    .meta-btn-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-meta {
+      width: 52px;
+      height: 18px;
+      background: #6f6e6a;
+      border: 2px solid #474642;
+      border-radius: 10px;
+      transform: rotate(-24deg);
+      box-shadow: 0 3px 0 #333230;
+    }
+
+    .btn-meta.active {
+      transform: rotate(-24deg) translateY(2px);
+      box-shadow: 0 1px 0 #333230;
+      background: #4e4d49;
+    }
+
+    .meta-label {
+      font-size: 11px;
+      font-weight: 900;
+      color: #2f3238;
+      letter-spacing: 0.8px;
+      margin-top: 2px;
+    }
+
+    /* Oculta la capa visual de los botones nativos de EmulatorJS */
+    .ejs_virtualGamepad_parent {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Pantalla de inicio -->
+  <div id="start-screen">
+    <div class="gb-box">
+      <h1>GAME BOY</h1>
+      <p>DOT MATRIX WITH STEREO SOUND • NFC</p>
+    </div>
+
+    <button id="btn-start" type="button">
+      <img src="1793987586542%20(1).jpg" alt="Pris3D - Toca para iniciar">
+      <span class="tap-title">TOCA EL LOGO PARA INICIAR</span>
+      <span class="tap-badge">START GAME • JUGAR</span>
+    </button>
+  </div>
+
+  <!-- Consola dividida: Juego arriba + Control Game Boy abajo -->
+  <div id="console-layout">
+    <div id="game-wrapper">
+      <div id="game"></div>
+    </div>
+
+    <div id="gb-controller">
+      <div class="main-controls">
+        <!-- Palanca analógica táctil -->
+        <div id="joystick-base">
+          <div id="joystick-stick"></div>
+        </div>
+
+        <!-- Botones B y A en diagonal -->
+        <div class="ab-container">
+          <div id="btn-b" class="btn-action" data-btn="0"><span>B</span></div>
+          <div id="btn-a" class="btn-action" data-btn="8"><span>A</span></div>
+        </div>
+      </div>
+
+      <div class="center-controls">
+        <div class="meta-btn-wrap">
+          <div class="btn-meta" data-btn="2"></div>
+          <span class="meta-label">SELECT</span>
+        </div>
+        <div class="meta-btn-wrap">
+          <div class="btn-meta" data-btn="3"></div>
+          <span class="meta-label">START</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('gesturestart', function (e) {
+      e.preventDefault();
+    });
+
+    // Códigos oficiales RetroArch / EmulatorJS para Game Boy:
+    // 0: B, 2: SELECT, 3: START, 4: UP, 5: DOWN, 6: LEFT, 7: RIGHT, 8: A
+    function sendInput(code, pressed) {
+      const emu = window.EJS_emulator;
+      if (emu && emu.gameManager && typeof emu.gameManager.simulateInput === 'function') {
+        emu.gameManager.simulateInput(0, code, pressed ? 1 : 0);
+      }
+    }
+
+    // Lógica de la palanca (Joystick) multitáctil
+    const joyBase = document.getElementById('joystick-base');
+    const joyStick = document.getElementById('joystick-stick');
+    let joyTouchId = null;
+    const joyState = { 4: false, 5: false, 6: false, 7: false };
+
+    function updateJoystick(clientX, clientY) {
+      const rect = joyBase.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      const maxRadius = rect.width * 0.32;
+
+      let dx = clientX - centerX;
+      let dy = clientY - centerY;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist > maxRadius) {
+        dx = (dx / dist) * maxRadius;
+        dy = (dy / dist) * maxRadius;
+      }
+
+      joyStick.style.transition = 'none';
+      joyStick.style.transform = `translate(${dx}px, ${dy}px)`;
+
+      // Zona muerta del 25% para evitar movimientos accidentales
+      const deadzone = maxRadius * 0.25;
+      const nextState = {
+        4: dy < -deadzone, // Arriba
+        5: dy > deadzone,  // Abajo
+        6: dx < -deadzone, // Izquierda
+        7: dx > deadzone   // Derecha
+      };
+
+      [4, 5, 6, 7].forEach(function (code) {
+        if (nextState[code] !== joyState[code]) {
+          joyState[code] = nextState[code];
+          sendInput(code, nextState[code]);
+        }
+      });
+    }
+
+    function resetJoystick() {
+      joyTouchId = null;
+      joyStick.style.transition = 'transform 0.12s ease-out';
+      joyStick.style.transform = 'translate(0px, 0px)';
+      [4, 5, 6, 7].forEach(function (code) {
+        if (joyState[code]) {
+          joyState[code] = false;
+          sendInput(code, false);
+        }
+      });
+    }
+
+    joyBase.addEventListener('touchstart', function (e) {
+      e.preventDefault();
+      if (joyTouchId === null && e.changedTouches.length > 0) {
+        const touch = e.changedTouches[0];
+        joyTouchId = touch.identifier;
+        updateJoystick(touch.clientX, touch.clientY);
+      }
+    }, { passive: false });
+
+    joyBase.addEventListener('touchmove', function (e) {
+      e.preventDefault();
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === joyTouchId) {
+          updateJoystick(e.changedTouches[i].clientX, e.changedTouches[i].clientY);
+          break;
+        }
+      }
+    }, { passive: false });
+
+    joyBase.addEventListener('touchend', function (e) {
+      e.preventDefault();
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === joyTouchId) {
+          resetJoystick();
+          break;
+        }
+      }
+    }, { passive: false });
+
+    joyBase.addEventListener('touchcancel', function (e) {
+      e.preventDefault();
+      resetJoystick();
+    }, { passive: false });
+
+    // Lógica de los botones SELECT, START, B y A
+    document.querySelectorAll('[data-btn]').forEach(function (el) {
+      const code = parseInt(el.getAttribute('data-btn'), 10);
+
+      el.addEventListener('touchstart', function (e) {
+        e.preventDefault();
+        el.classList.add('active');
+        sendInput(code, true);
+      }, { passive: false });
+
+      el.addEventListener('touchend', function (e) {
+        e.preventDefault();
+        el.classList.remove('active');
+        sendInput(code, false);
+      }, { passive: false });
+
+      el.addEventListener('touchcancel', function (e) {
+        e.preventDefault();
+        el.classList.remove('active');
+        sendInput(code, false);
+      }, { passive: false });
+
+      el.addEventListener('mousedown', function (e) {
+        e.preventDefault();
+        el.classList.add('active');
+        sendInput(code, true);
+      });
+
+      el.addEventListener('mouseup', function (e) {
+        e.preventDefault();
+        el.classList.remove('active');
+        sendInput(code, false);
+      });
+
+      el.addEventListener('mouseleave', function () {
+        if (el.classList.contains('active')) {
+          el.classList.remove('active');
+          sendInput(code, false);
+        }
+      });
+    });
+
+    document.getElementById('btn-start').addEventListener('click', function () {
+      document.getElementById('start-screen').style.display = 'none';
+      document.getElementById('console-layout').style.display = 'flex';
+
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          const audioCtx = new AudioCtx();
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+        }
+      } catch (e) {}
+
+      window.EJS_player = '#game';
+      window.EJS_core = 'gb';
+      window.EJS_gameUrl = 'Supermarioland2.gb'; // Cambia por el nombre exacto de tu ROM (.gb o .gbc)
+      window.EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/';
+      window.EJS_startOnLoaded = true;
+      window.EJS_language = 'es-ES';
+      window.EJS_Buttons = {
+        playPause: false,
+        restart: true,
+        mute: true,
+        settings: false,
+        fullscreen: false,
+        saveState: true,
+        loadState: true,
+        screenRecord: false,
+        gamepad: true, // Se deja activo internamente para habilitar el input táctil del núcleo
+        cheat: false,
+        volume: false,
+        quickSave: false,
+        quickLoad: false,
+        screenshot: false,
+        cacheManager: false
+      };
+
+      const script = document.createElement('script');
+      script.src = 'https://cdn.emulatorjs.org/stable/data/loader.js';
+      document.body.appendChild(script);
+    });
+  </script>
+
+</body>
+</html>
